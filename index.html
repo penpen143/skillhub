@@ -24,6 +24,28 @@ const roadmapTemplates={
 'ECE core':['Digital electronics','Circuit fundamentals','Embedded C','Microcontrollers','Linux fundamentals','HDL and simulation','VLSI fundamentals','Communication systems','Build a safe low-voltage project'],
 'Artificial intelligence':['AI and machine learning fundamentals','Python for AI','Prompt design','AI tools and evaluation','Agent fundamentals','Build a simple agent','Testing and responsible AI']
 };
+const directLearning={
+'C':['language','language/type','language/statements','language/functions','language/array','language/pointer'],
+'C++':['language','language/types','language/statements','language/functions','container','language/classes'],
+'Python':['tutorial/introduction.html','tutorial/introduction.html#using-python-as-a-calculator','tutorial/controlflow.html','tutorial/controlflow.html#defining-functions','tutorial/datastructures.html','tutorial/classes.html'],
+'JavaScript':['Guide/Introduction','Guide/Grammar_and_types','Guide/Loops_and_iteration','Guide/Functions','Guide/Indexed_collections','Guide/Working_with_objects']
+};
+function specificLearning(topic){
+const [lang,...rest]=topic.split(': ');const names=['Setup and syntax','Variables and types','Conditions and loops','Functions','Arrays and collections','Language-specific features'];const i=names.indexOf(rest.join(': '));
+const bases={'C':'https://en.cppreference.com/w/c/','C++':'https://en.cppreference.com/w/cpp/','Python':'https://docs.python.org/3/','JavaScript':'https://developer.mozilla.org/en-US/docs/Web/JavaScript/'};
+if(i>=0&&Object.prototype.hasOwnProperty.call(directLearning,lang))return [lang+' — '+names[i],bases[lang]+directLearning[lang][i],'Primary reading • official or established reference'];
+const rules=[
+[/listening and speaking/i,'British Council speaking practice','https://learnenglish.britishcouncil.org/skills/speaking'],
+[/grammar and vocabulary/i,'British Council grammar lessons','https://learnenglish.britishcouncil.org/grammar'],
+[/digital electronics|digital logic/i,'Digital electronics textbook','https://www.allaboutcircuits.com/textbook/digital/'],
+[/network theory|circuit theory/i,'DC circuit textbook','https://www.allaboutcircuits.com/textbook/direct-current/'],
+[/semiconductor|analog electronics/i,'Semiconductor textbook','https://www.allaboutcircuits.com/textbook/semiconductors/'],
+[/chess.*basic|^rules|^chess basics/i,'Chess fundamentals','https://lichess.org/learn'],
+[/tactics|checkmate/i,'Chess tactical practice','https://lichess.org/training'],
+[/machine learning/i,'Google machine learning crash course','https://developers.google.com/machine-learning/crash-course'],
+[/large language model|llm/i,'Hugging Face LLM course','https://huggingface.co/learn/llm-course/chapter1/1']
+];const match=rules.find(([re])=>re.test(topic));return match?[match[1],match[2],'Primary learning • curated topic match']:null;
+}
 function topicResources(parent,p,t){
 const topic=t.name;const skill=(p.roadmapKey||p.name).toLowerCase();
 const library=[
@@ -38,13 +60,14 @@ const library=[
 const docs={'C':'https://en.cppreference.com/w/c','C++':'https://en.cppreference.com/w/cpp','Python':'https://docs.python.org/3/tutorial/','Java':'https://dev.java/learn/','JavaScript':'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide'};
 const sources=(library.find(([pattern])=>pattern.test(skill))?.[1]||[]).slice();
 const lang=topic.split(': ')[0];if(Object.prototype.hasOwnProperty.call(docs,lang))sources.unshift([lang+' reference',docs[lang]]);
+const direct=specificLearning(topic);if(direct)sources.unshift(direct);
 const query=p.name+' '+topic+' tutorial';
 sources.push(['Search videos for this topic','https://www.youtube.com/results?search_query='+encodeURIComponent(query)],['Search learning materials for this topic','https://www.google.com/search?q='+encodeURIComponent(query+' free course notes')]);
 const panel=el('details',undefined,parent);el('summary','Recommended learning resources',panel);
-el('small','Curated reference sites and topic search links. Search results are not individually reviewed.',panel);
-sources.forEach(([title,url])=>{
+el('small','Direct topic links where mapped; otherwise reference sites and search links. Availability, duration and difficulty have not been independently verified.',panel);
+sources.forEach(([title,url,description])=>{
 const row=el('label',undefined,panel);const check=el('input',undefined,row);check.type='checkbox';check.checked=!!t.resourceDone?.[url];check.onchange=()=>{t.resourceDone=t.resourceDone||{};t.resourceDone[url]=check.checked;save()};
-const link=el('a',title,row);link.href=url;link.target='_blank';link.rel='noopener noreferrer';
+const link=el('a',title,row);link.href=url;link.target='_blank';link.rel='noopener noreferrer';if(description)el('small',' — '+description,row);
 });
 }
 function roadmapUI(d,p){
