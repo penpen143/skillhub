@@ -25,15 +25,18 @@ const roadmapTemplates={
 'Artificial intelligence':['AI and machine learning fundamentals','Python for AI','Prompt design','AI tools and evaluation','Agent fundamentals','Build a simple agent','Testing and responsible AI']
 };
 function roadmapUI(d,p){
-const key=p.roadmapKey||Object.keys(roadmapTemplates).find(k=>k.toLowerCase()===p.name.toLowerCase());
-const picker=el('select',undefined,d);el('option','Custom roadmap',picker);Object.keys(roadmapTemplates).forEach(k=>el('option',k,picker));picker.value=key||'Custom roadmap';
+const normalize=x=>x.toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9+]+/g,' ').trim();
+const aliases={'communication':'Communication skills','programming':'Programming and DSA','dsa':'Programming and DSA','gate':'GATE preparation','gate ece':'GATE preparation','business':'Business and marketing','marketing':'Business and marketing','ece':'ECE core','ai':'Artificial intelligence','finance':'Money management'};
+const name=normalize(p.name);
+const key=Object.keys(roadmapTemplates).find(k=>normalize(k)===name)||aliases[name]||'Custom roadmap';
+el('small','Automatically selected roadmap: '+key,d);
 const settings=p.roadmapPlan||{};
 const level=el('select',undefined,el('label','Current knowledge ',d));['Beginner','Intermediate','Advanced'].forEach(x=>el('option',x,level));level.value=settings.level||'Beginner';
 const goal=el('input',undefined,el('label','Learning objective ',d));goal.value=settings.goal||'';goal.placeholder='What do you want to achieve?';
 const minutes=el('input',undefined,el('label','Minutes per day for this skill ',d));minutes.type='number';minutes.min=1;minutes.max=1440;minutes.value=settings.minutes||Math.max(1,Math.floor((Number(s.budget)||180)/Math.max(1,s.projects.filter(x=>!x.archived).length)));
 const target=el('input',undefined,el('label','Optional target date ',d));target.type='date';target.value=p.target||'';
 const preview=el('div',undefined,d);
-function topics(){return roadmapTemplates[picker.value]||['Define learning goals','Learn basic concepts and terminology','Practice foundational exercises','Study intermediate concepts','Complete a practical project','Review and assess learning'].map(t=>p.name+': '+t)}
+function topics(){return roadmapTemplates[key]||['Define learning goals','Learn basic concepts and terminology','Practice foundational exercises','Study intermediate concepts','Complete a practical project','Review and assess learning'].map(t=>p.name+': '+t)}
 function estimate(name){return /project|numerical|advanced|practice|exercise|problem/i.test(name)?120:60}
 function plan(){
 const fresh=topics().filter(name=>!p.tasks.some(t=>t.name===name));
@@ -56,12 +59,12 @@ if(level.value!=='Beginner')el('p','Review foundational topics using their exami
 warnings.forEach(w=>el('p','Warning: '+w,preview));
 return {fresh,valid,warnings};
 }
-[picker,level,goal,minutes,target].forEach(x=>x.addEventListener('input',plan));plan();
+[level,goal,minutes,target].forEach(x=>x.addEventListener('input',plan));plan();
 btn(d,'Generate roadmap',()=>{
 const result=plan();if(!result.valid)return;
 if(result.warnings.length&&!confirm(result.warnings.join('\n')+'\nContinue anyway?'))return;
 if(p.tasks.length&&result.fresh.length&&!confirm('Add '+result.fresh.length+' roadmap tasks while keeping existing progress?'))return;
-p.roadmapKey=picker.value;p.target=target.value;p.roadmapPlan={level:level.value,goal:goal.value.trim(),minutes:Number(minutes.value)};
+p.roadmapKey=key;p.target=target.value;p.roadmapPlan={level:level.value,goal:goal.value.trim(),minutes:Number(minutes.value)};
 result.fresh.forEach(name=>p.tasks.push({name,done:false,generated:true}));save();render();
 });
 el('small','Free rule-based planning: estimates assume 60 minutes per standard topic and 120 minutes per practical or advanced topic. Goal and level are saved for review; custom roadmaps remain generic. No AI assessment yet.',d);
