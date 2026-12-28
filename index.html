@@ -68,8 +68,17 @@ const rules=[
 [/large language model|llm/i,'Hugging Face LLM course','https://huggingface.co/learn/llm-course/chapter1/1']
 ];const match=rules.find(([re])=>re.test(topic));return match?[match[1],match[2],'Primary learning • curated topic match']:null;
 }
+const verifiedTopicLinks={
+'Java: Arrays and collections':['Java arrays','https://dev.java/learn/language-basics/arrays/'],
+'Java: Variables and types':['Java language basics','https://dev.java/learn/language-basics/'],
+'Java: Language-specific features':['Java object-oriented concepts','https://dev.java/learn/language/oop/classes/'],
+'Python: Arrays and collections':['Python data structures','https://docs.python.org/3/tutorial/datastructures.html'],
+'Python: Conditions and loops':['Python control flow','https://docs.python.org/3/tutorial/controlflow.html'],
+'Python: Functions':['Python functions and control flow','https://docs.python.org/3/tutorial/controlflow.html'],
+'Listening and speaking: active listening, introductions, pronunciation':['British Council speaking practice','https://learnenglish.britishcouncil.org/free-resources/speaking']
+};
 function topicResources(parent,p,t){
-const topic=t.name;const skill=(p.roadmapKey||p.name).toLowerCase();
+const topic=t.name;const skill=(p.roadmapKey==='Custom roadmap'?p.name:(p.roadmapKey||p.name)).toLowerCase();
 const library=[
 [/programming|dsa|coding/, [['CS50','https://cs50.harvard.edu/x/'],['freeCodeCamp','https://www.freecodecamp.org/learn/']]],
 [/gate|ece|electronics/, [['NPTEL','https://nptel.ac.in/'],['All About Circuits textbook','https://www.allaboutcircuits.com/textbook/']]],
@@ -82,15 +91,17 @@ const library=[
 const docs={'C':'https://en.cppreference.com/w/c','C++':'https://en.cppreference.com/w/cpp','Python':'https://docs.python.org/3/tutorial/','Java':'https://dev.java/learn/','JavaScript':'https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide'};
 const sources=(library.find(([pattern])=>pattern.test(skill))?.[1]||[]).slice();
 const lang=topic.split(': ')[0];if(Object.prototype.hasOwnProperty.call(docs,lang))sources.unshift([lang+' reference',docs[lang]]);
-const direct=specificLearning(topic);if(direct)sources.unshift(direct);
-const query=p.name+' '+topic+' tutorial';
-sources.push(['Search videos for this topic','https://www.youtube.com/results?search_query='+encodeURIComponent(query)],['Search learning materials for this topic','https://www.google.com/search?q='+encodeURIComponent(query+' free course notes')]);
+const direct=Object.prototype.hasOwnProperty.call(verifiedTopicLinks,topic)?[...verifiedTopicLinks[topic],'Topic reference • checked during development']:specificLearning(topic);
+const query=p.name+' '+topic+' '+(p.roadmapPlan?.level||'')+' tutorial';
+const searches=[];searches.push(['Search videos for this topic','https://www.youtube.com/results?search_query='+encodeURIComponent(query)],['Search learning materials for this topic','https://www.google.com/search?q='+encodeURIComponent(query+' free course notes')]);
 const panel=el('details',undefined,parent);el('summary','Recommended learning resources',panel);
 el('small','Direct topic links where mapped; otherwise reference sites and search links. Availability, duration and difficulty have not been independently verified.',panel);
-sources.forEach(([title,url,description])=>{
+const seen=new Set();
+const groups=[['Topic-specific reading',direct?[direct]:[]],['General references',sources],['Find more resources (external search)',searches]];
+for(const [heading,items] of groups){if(!items.length)continue;el('h4',heading,panel);items.forEach(([title,url,description])=>{if(seen.has(url))return;seen.add(url);
 const row=el('label',undefined,panel);const check=el('input',undefined,row);check.type='checkbox';check.checked=!!t.resourceDone?.[url];check.onchange=()=>{t.resourceDone=t.resourceDone||{};t.resourceDone[url]=check.checked;save()};
 const link=el('a',title,row);link.href=url;link.target='_blank';link.rel='noopener noreferrer';if(description)el('small',' — '+description,row);
-});
+});}
 }
 function aiStudyUI(parent,p,t){
 const d=el('details',undefined,parent);el('summary','AI study workspace (manual connection)',d);
