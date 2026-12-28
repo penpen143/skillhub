@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import worker, { aiProvider, validateRequest } from './worker.mjs';
+import worker, { aiProvider, validateRequest, validateGeneratedCourse } from './worker.mjs';
 const token='test-only-token-not-a-production-secret';
 const fakeAI={run:async()=>({response:'A loop repeats a block of code.'})};
 const env={STUDY_TOKEN:token,STUDY_LIMITER:{limit:async()=>({success:true})},AI:fakeAI};
@@ -8,6 +8,35 @@ const valid={skill:'C',topic:'Loops',mode:'explain'};
 function request(body=valid,headers={},method='POST',path='/api/study'){
   return new Request('https://example.invalid'+path,{method,headers:{Origin:'https://penpen143.github.io',Authorization:'Bearer '+token,'Content-Type':'application/json',...headers},...(method==='POST'?{body:JSON.stringify(body)}:{})});
 }
+
+const sampleCourse={
+  title:'Python foundations',
+  description:'A structured introduction to Python programming.',
+  level:'Beginner',
+  modules:[
+    {title:'Getting started',objective:'Run a Python program.',topics:['Install or open a Python environment','Run a first script'],practice:'Print a short introduction.',estimatedMinutes:60},
+    {title:'Values and decisions',objective:'Use variables and conditional logic.',topics:['Variables and types','Boolean expressions'],practice:'Build a simple decision program.',estimatedMinutes:90},
+    {title:'Repetition and functions',objective:'Organize repeated work into functions.',topics:['for and while loops','Function parameters and return values'],practice:'Create reusable number utilities.',estimatedMinutes:120},
+    {title:'Collections and project',objective:'Store data and build a small program.',topics:['Lists and dictionaries','Testing a small application'],practice:'Build and test a small contact list.',estimatedMinutes:150}
+  ]
+};
+test('course schema accepts a valid structured curriculum',()=>assert.equal(validateGeneratedCourse(sampleCourse),true));
+test('course schema rejects too few modules',()=>assert.equal(validateGeneratedCourse({...sampleCourse,modules:sampleCourse.modules.slice(0,3)}),false));
+test('course schema rejects unsafe or unbounded estimates',()=>assert.equal(validateGeneratedCourse({...sampleCourse,modules:sampleCourse.modules.map((m,i)=>i?m:{...m,estimatedMinutes:9999})}),false));
+test('course mode returns validated structured curriculum',async()=>{
+  const result=await aiProvider({...valid,mode:'course',question:'Beginner; goal: build small Python programs'}, {run:async()=>({response:JSON.stringify(sampleCourse)})});
+  assert.equal(result.simulated,false);
+  assert.equal(result.course.modules.length,4);
+  assert.equal(result.mode,'course');
+});
+test('course mode rejects malformed model output',async()=>{
+  await assert.rejects(()=>aiProvider({...valid,mode:'course'}, {run:async()=>({response:'Here is your course'})}),/valid JSON/);
+});
+test('course mode rejects structurally incomplete model output',async()=>{
+  await assert.rejects(()=>aiProvider({...valid,mode:'course'}, {run:async()=>({response:JSON.stringify({...sampleCourse,modules:[]})})}),/required structure/);
+});
+test('course mode is accepted by request validation',()=>assert.equal(validateRequest({...valid,mode:'course'}),true));
+
 test('valid request calls AI and returns generated content',async()=>{const r=await worker.fetch(request(),env);const d=await r.json();assert.equal(r.status,200);assert.equal(d.simulated,false);assert.match(d.content,/loop/i)});
 test('provider uses configured model and bounded output',async()=>{let seen;await aiProvider(valid,{run:async(m,o)=>{seen={m,o};return {response:'ok'}}});assert.equal(seen.m,'@cf/google/gemma-4-26b-a4b-it');assert.equal(seen.o.max_tokens,2000)});
 test('missing AI binding',async()=>assert.equal((await worker.fetch(request(),{...env,AI:undefined})).status,503));
