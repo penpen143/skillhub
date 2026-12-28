@@ -7,7 +7,7 @@ This deploys the AI backend separately from the GitHub Pages frontend.
 - Accepts requests only from `https://penpen143.github.io`.
 - Requires the private `STUDY_TOKEN` secret.
 - Applies a Cloudflare rate limit.
-- Calls the Cloudflare Workers AI model configured in `worker.mjs`.
+- Uses a provider adapter: Cloudflare Workers AI by default, or an explicitly configured OpenAI-compatible endpoint. It never switches providers automatically.
 - Does not intentionally store request bodies or generated answers.
 
 ## Before deploying
@@ -47,6 +47,19 @@ The Wrangler configuration enables a `workers.dev` URL and uses rate-limit names
 
 Do not paste the secret into a command-line argument, source file, GitHub issue, or chat transcript.
 
+## Provider configuration
+
+The default is `AI_PROVIDER=workers-ai`, which uses the existing Cloudflare AI binding and the model selected in `worker.mjs`.
+
+To use an OpenAI-compatible provider instead, set these Worker environment variables in the Cloudflare dashboard:
+
+- `AI_PROVIDER=openai-compatible`
+- `AI_BASE_URL`: the provider's HTTPS chat-completions endpoint
+- `AI_MODEL`: the exact model identifier
+- `AI_API_KEY`: a Worker secret, never a plain variable or frontend setting
+
+The adapter sends a bounded chat-completions request and expects the standard `choices[0].message.content` response. Confirm that the provider and exact model are genuinely free under its current terms before configuring it. This code does not enforce a provider's free-tier status; the account owner must verify quotas and disable any paid fallback or auto-top-up at the provider. Provider errors (including quota errors) fail closed; no other provider is called automatically. Never use a paid model or enable billing to work around a quota.
+
 ## Connect Skill Hub
 
 1. Open https://penpen143.github.io/skillhub/
@@ -72,4 +85,4 @@ A successful GitHub Pages deployment does not prove that the Cloudflare Worker i
 - Mini-roadmaps and generated courses are not automatically converted into dashboard tasks.
 - AI answers are not grounded in verified source retrieval. Uploaded-file analysis, automatic source citations, background push notifications, cloud sync, and AI fallback providers are not implemented.
 - The Worker is not deployed by this repository's GitHub Pages workflow. A successful Pages build does not mean the AI backend is live.
-- Free AI usage is quota-limited and may change; monitor the Cloudflare dashboard for current usage and limits.
+- Free AI usage is provider-specific, quota-limited, and may change. Verify current terms and limits before enabling any provider.
