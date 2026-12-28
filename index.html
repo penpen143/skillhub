@@ -20,7 +20,7 @@ ids.add(p.id);
 return {...v,schemaVersion:1};
 }
 let s,blocked=false;
-try{const raw=localStorage.getItem(KEY);s=raw===null?{schemaVersion:1,budget:180,projects:defaults.map(make)}:validate(migrate(JSON.parse(raw)))}catch(e){blocked=true;s={schemaVersion:1,budget:180,projects:[]};}
+try{const raw=localStorage.getItem(KEY);s=raw===null?{schemaVersion:1,budget:180,projects:[]}:validate(migrate(JSON.parse(raw)))}catch(e){blocked=true;s={schemaVersion:1,budget:180,projects:[]};}
 const $=id=>document.getElementById(id);
 const status=document.createElement('p');status.setAttribute('role','alert');document.querySelector('main').prepend(status);
 if(blocked)status.textContent='Stored data could not be loaded. Original data is protected; saving is disabled until a valid backup is restored.';
@@ -210,6 +210,16 @@ topicResources(d,p,t);aiStudyUI(d,p,t);el('h4','Assessment',d);if(questions){if(
 }
 
 function render(){ const opened=new Set(Array.from(document.querySelectorAll('#projects details[open]')).map(x=>x.dataset.key).filter(Boolean)); $('budget').value=s.budget;const root=$('projects');root.replaceChildren();const plan=$('plan');plan.replaceChildren();const active=s.projects.filter(p=>!p.archived&&p.priority!=='Paused'&&p.tasks.some(t=>!t.done));const weight=p=>({High:3,Medium:2,Low:1}[p.priority]||0)*(p.target&&Date.parse(p.target)-Date.now()<30*86400000?2:1);const total=active.reduce((a,p)=>a+weight(p),0);let remaining=s.budget;active.forEach((p,i)=>{const m=i===active.length-1?remaining:Math.floor(s.budget*weight(p)/total);remaining-=m;el('p',p.name+' — '+m+' min: '+p.tasks.find(t=>!t.done).name,plan)});if(!active.length)el('p','Add roadmap tasks to generate a daily plan.',plan);
+if(!blocked&&!s.projects.length){
+const welcome=el('section',undefined,root);
+el('h3','Welcome to Skill Hub',welcome);
+el('p','Choose what you want to learn. No skills are added automatically.',welcome);
+btn(welcome,'Create your own skill',()=>{$('name').focus()});
+const suggestions=el('details',undefined,welcome);
+el('summary','Explore suggested skills',suggestions);
+defaults.forEach(name=>btn(suggestions,name,()=>{s.projects.push(make(name));save();render()}));
+btn(welcome,'Restore a backup',()=>{$('restore').click()});
+}
 const archived=el('details',undefined);el('summary','Archived skills',archived);
 s.projects.forEach(p=>{const a=el('article',undefined,p.archived?archived:root);el('h3',p.name,a);
 btn(a,'Rename',()=>{const name=prompt('New skill name',p.name);if(name&&name.trim()){p.name=name.trim();save();render()}});
