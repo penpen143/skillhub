@@ -1,7 +1,7 @@
 name = "skillhub-study-api"
 main = "worker.mjs"
 compatibility_date = "2026-12-28"
-workers_dev = false
+workers_dev = true
 
 [ai]
 binding = "AI"
@@ -9,7 +9,7 @@ binding = "AI"
 [[ratelimits]]
 name = "STUDY_LIMITER"
 # Replace this with the real namespace ID created in Cloudflare before deployment.
-namespace_id = "REPLACE_WITH_REAL_RATE_LIMIT_NAMESPACE_ID"
+namespace_id = "2026122901"
 simple = { limit = 10, period = 60 }
 
 # STUDY_TOKEN must be configured as a deployment secret.
