@@ -20,7 +20,8 @@ ids.add(p.id);
 return {...v,schemaVersion:1};
 }
 let s,blocked=false;
-let aiEndpoint=localStorage.getItem('skillhub-ai-endpoint')||'', aiAccessToken='';
+let aiMode=localStorage.getItem('skillhub-ai-mode')||'local';
+let aiEndpoint=localStorage.getItem('skillhub-ai-endpoint')||'', aiLocalEndpoint=localStorage.getItem('skillhub-local-ai-endpoint')||'http://127.0.0.1:8080/v1', aiAccessToken='';
 try{const raw=localStorage.getItem(KEY);s=raw===null?{schemaVersion:1,budget:180,projects:[]}:validate(migrate(JSON.parse(raw)))}catch(e){blocked=true;s={schemaVersion:1,budget:180,projects:[]};}
 const $=id=>document.getElementById(id);
 const status=document.createElement('p');status.setAttribute('role','alert');document.querySelector('main').prepend(status);
@@ -105,29 +106,53 @@ const link=el('a',title,row);link.href=url;link.target='_blank';link.rel='noopen
 });}
 }
 function aiStudyUI(parent,p,t){
- const d=el('details',undefined,parent);el('summary','AI Tutor · optional backend connection',d);
- el('small','Uses the optional Skill Hub Worker backend. Configure its URL and a session token in Settings. The token is not saved, but can be inspected by this browser session and its developer tools; this is not production-grade sign-in.',d);
+ const d=el('details',undefined,parent);el('summary','AI Tutor · local or optional backend',d);
+ el('small','Local mode sends prompts to a model running on this computer. It needs local model software and a downloaded model, but no hosted API key or per-request fee. Worker mode uses the optional remote Skill Hub backend.',d);
  const question=el('textarea',undefined,d);question.placeholder='Ask a question about this topic…';question.value=t.tutorQuestion||'';question.oninput=()=>{t.tutorQuestion=question.value;save()};
  const mode=el('select',undefined,d);
  [['explain','Explain topic'],['practice','Practice questions'],['roadmap','Create mini-roadmap'],['guide','Build complete 5-layer learning guide'],['notes','Create structured study notes'],['review','Review my understanding']].forEach(([v,label])=>{const o=el('option',label,mode);o.value=v});
  const result=el('div',undefined,d);result.setAttribute('aria-live','polite');
  const output=el('textarea',undefined,d);output.readOnly=true;output.placeholder='AI-generated response appears here';output.value=t.studyOutput||'';
  btn(d,'Generate with AI',async()=>{
-   if(!aiEndpoint.trim()||!aiAccessToken){alert('Set the backend URL and access token in Settings first.');return}
    if(!question.value.trim()){alert('Enter a question or learning request first.');return}
-   const endpoint=aiEndpoint.trim().replace(/\/+$/,'');
+   let endpoint='',requestUrl='',requestOptions={method:'POST',headers:{'Content-Type':'application/json'}};
+   if(aiMode==='local'){
+     endpoint=aiLocalEndpoint.trim().replace(/\/+$/,'');
+     let parsed;try{parsed=new URL(endpoint)}catch{result.textContent='Enter a valid local model endpoint in Settings.';return}
+     if(parsed.protocol!=='http:'||!['127.0.0.1','localhost','[::1]'].includes(parsed.hostname)){result.textContent='For safety, local mode only connects to localhost or 127.0.0.1 over HTTP.';return}
+     requestUrl=endpoint+'/chat/completions';
+     const tasks={
+       explain:'Explain from fundamentals with a definition, step-by-step explanation, practical example, common mistakes and recap.',
+       practice:'Create five progressively challenging practice questions. Give hints and keep answers in a separate answer key.',
+       roadmap:'Create an ordered learning roadmap with measurable outcomes and practice activities.',
+       guide:'Create a complete five-layer learning guide: orientation and setup; core concepts; step-by-step progression; practice and troubleshooting; quick reference and next steps. Include worked examples and relevant formulas.',
+       notes:'Create structured study notes with objectives, definitions, concepts, relevant formulas, a worked example, common mistakes, recap, five self-check questions with answers, and next steps.',
+       review:'Review only the learner’s supplied answer. Identify correct points, gaps, misconceptions, a provisional understanding level with limits, targeted revision and one follow-up question.'
+     };
+     requestOptions.body=JSON.stringify({model:'skillhub-local',messages:[
+       {role:'system',content:'You are Skill Hub, a patient educational tutor. Keep responses age-appropriate, accurate and focused on learning. Do not provide instructions for dangerous or age-restricted activities. If uncertain, say so. Never invent citations or source links.'},
+       {role:'user',content:'Skill: '+p.name+'\nTopic: '+t.name+'\nTask: '+tasks[mode.value]+'\nLearner request: '+question.value.trim()}
+     ],temperature:0.3,max_tokens:1800,stream:false});
+   }else{
+     if(!aiEndpoint.trim()||!aiAccessToken){alert('Set the Worker backend URL and session token in Settings first.');return}
+     endpoint=aiEndpoint.trim().replace(/\/+$/,'');requestUrl=endpoint+'/api/study';
+     requestOptions.headers.Authorization='Bearer '+aiAccessToken;
+     requestOptions.body=JSON.stringify({skill:p.name,topic:t.name,mode:mode.value,question:question.value.trim()});
+   }
    try{
-     result.textContent='Connecting to Skill Hub AI…';
-     const response=await fetch(endpoint+'/api/study',{method:'POST',headers:{'Authorization':'Bearer '+aiAccessToken,'Content-Type':'application/json'},body:JSON.stringify({skill:p.name,topic:t.name,mode:mode.value,question:question.value.trim()})});
+     result.textContent=aiMode==='local'?'Connecting to your local AI model…':'Connecting to Skill Hub AI…';
+     const response=await fetch(requestUrl,requestOptions);
      const data=await response.json().catch(()=>({}));
      if(!response.ok)throw Error(data.error||('Request failed ('+response.status+')'));
-     if(typeof data.content!=='string'||!data.content.trim())throw Error('The AI provider returned an empty response.');
-     output.value=data.content;t.studyOutput=data.content;t.tutorQuestion=question.value.trim();save();
-     result.textContent='Generated by '+(data.model||'configured AI provider')+'. Review the answer before adding it to your notes.';
-   }catch(e){result.textContent='AI request failed: '+(e.message||'Check the backend URL, token and provider configuration.')}
+     const content=aiMode==='local'?data.choices?.[0]?.message?.content:data.content;
+     if(typeof content!=='string'||!content.trim())throw Error('The AI provider returned an empty response.');
+     output.value=content;t.studyOutput=content;t.tutorQuestion=question.value.trim();save();
+     result.textContent='Generated by '+(data.model||(aiMode==='local'?'local model':'configured AI provider'))+'. Review the answer before adding it to your notes.';
+   }catch(e){result.textContent='AI request failed: '+(e.message||'Check that the selected AI service is running and configured.')}
  });
- const saveOutput=btn(d,'Append answer to skill notebook',()=>{if(!output.value.trim())return;if(mode.value==='guide'){t.guide=t.guide||{};t.guide.fullGuide=output.value;t.guide.generatedAt=new Date().toISOString();save();result.textContent='Complete guide saved to this topic. Open Learning guide to review and edit it.';saveOutput.textContent='Update saved topic guide';return}if(mode.value==='notes'){t.generatedNotes=Array.isArray(t.generatedNotes)?t.generatedNotes:[];t.generatedNotes.push({id:crypto.randomUUID(),title:'Study notes · '+new Date().toLocaleDateString(),content:output.value,createdAt:new Date().toISOString(),source:'AI Tutor'});save();result.textContent='Structured notes saved to this topic. You can edit or delete them in Learning guide or Notebook.';saveOutput.textContent='Save another set of study notes';render();return}if(mode.value==='review'){t.generatedNotes=Array.isArray(t.generatedNotes)?t.generatedNotes:[];t.generatedNotes.push({id:crypto.randomUUID(),title:'Knowledge review · '+new Date().toLocaleDateString(),content:output.value,createdAt:new Date().toISOString(),source:'AI Knowledge Review'});save();result.textContent='Knowledge review saved to this topic. You can edit or delete it in Learning guide or Notebook.';saveOutput.textContent='Save another knowledge review';render();return}if(confirm('Append this AI-generated material to the skill notebook?')){p.notes=(p.notes||'')+'\n\n'+t.name+' — AI Tutor\n'+output.value;save();render()}});mode.onchange=()=>{question.placeholder=mode.value==='review'?'Paste your explanation or answer for this topic. Include what you understand and where you feel unsure.':mode.value==='practice'?'Ask for practice questions or paste your attempted answers…':'Ask a question about this topic…';saveOutput.textContent=mode.value==='guide'?'Save complete guide to this topic':mode.value==='notes'?'Save study notes to this topic':mode.value==='review'?'Save knowledge review to this topic':'Append answer to skill notebook'};
- }
+ const saveOutput=btn(d,'Append answer to skill notebook',()=>{if(!output.value.trim())return;if(mode.value==='guide'){t.guide=t.guide||{};t.guide.fullGuide=output.value;t.guide.generatedAt=new Date().toISOString();save();result.textContent='Complete guide saved to this topic. Open Learning guide to review and edit it.';saveOutput.textContent='Update saved topic guide';return}if(mode.value==='notes'){t.generatedNotes=Array.isArray(t.generatedNotes)?t.generatedNotes:[];t.generatedNotes.push({id:crypto.randomUUID(),title:'Study notes · '+new Date().toLocaleDateString(),content:output.value,createdAt:new Date().toISOString(),source:'AI Tutor'});save();result.textContent='Structured notes saved to this topic. You can edit or delete them in Learning guide or Notebook.';saveOutput.textContent='Save another set of study notes';render();return}if(mode.value==='review'){t.generatedNotes=Array.isArray(t.generatedNotes)?t.generatedNotes:[];t.generatedNotes.push({id:crypto.randomUUID(),title:'Knowledge review · '+new Date().toLocaleDateString(),content:output.value,createdAt:new Date().toISOString(),source:'AI Knowledge Review'});save();result.textContent='Knowledge review saved to this topic. You can edit or delete them in Learning guide or Notebook.';saveOutput.textContent='Save another knowledge review';render();return}if(confirm('Append this AI-generated material to the skill notebook?')){p.notes=(p.notes||'')+'\n\n'+t.name+' — AI Tutor\n'+output.value;save();render()}});
+ mode.onchange=()=>{question.placeholder=mode.value==='review'?'Paste your explanation or answer for this topic. Include what you understand and where you feel unsure.':mode.value==='practice'?'Ask for practice questions or paste your attempted answers…':'Ask a question about this topic…';saveOutput.textContent=mode.value==='guide'?'Save complete guide to this topic':mode.value==='notes'?'Save study notes to this topic':mode.value==='review'?'Save knowledge review to this topic':'Append answer to skill notebook'};
+}
 function roadmapStructure(names,estimate){
 return names.map((name,i)=>{
 const level=i<Math.ceil(names.length/3)?'Foundation':i<Math.ceil(2*names.length/3)?'Intermediate':'Advanced';
@@ -410,12 +435,24 @@ const p=localPreferences(s.preferences);document.documentElement.dataset.theme=p
 const d=$('localPreferences');d.replaceChildren();
 el('h3','Learning preferences',d);
  el('h3','AI Tutor connection',d);
- const endpoint=el('input',undefined,d);endpoint.type='url';endpoint.placeholder='https://your-worker.your-subdomain.workers.dev';endpoint.value=aiEndpoint;endpoint.autocomplete='url';endpoint.setAttribute('aria-label','Skill Hub AI backend URL');
- endpoint.onchange=()=>{aiEndpoint=endpoint.value.trim().replace(/\/+$/,'');localStorage.setItem('skillhub-ai-endpoint',aiEndpoint)};
- el('small','Backend URL for the deployed Skill Hub Cloudflare Worker. This is not your GitHub Pages URL.',d);
- const token=el('input',undefined,d);token.type='password';token.placeholder='Enter your Skill Hub access token for this tab';token.value=aiAccessToken;token.autocomplete='off';token.setAttribute('aria-label','Skill Hub AI access token');
- token.oninput=()=>{aiAccessToken=token.value};
- el('small','Access token is held only in page memory and is not written to localStorage, backups or GitHub. It is still visible to this browser session, developer tools and extensions. Do not use this on a shared device or treat it as a hidden secret.',d);
+ const connection=el('select',undefined,d);connection.setAttribute('aria-label','AI connection mode');
+ [['local','Local model on this computer (no API key)'],['worker','Remote Skill Hub Worker (eligible provider required)']].forEach(([value,label])=>{const o=el('option',label,connection);o.value=value});
+ connection.value=aiMode;connection.onchange=()=>{aiMode=connection.value;localStorage.setItem('skillhub-ai-mode',aiMode);renderLocalSettings()};
+ el('label','AI connection mode ',d).append(connection);
+ if(aiMode==='local'){
+   const endpoint=el('input',undefined,d);endpoint.type='url';endpoint.placeholder='http://127.0.0.1:8080/v1';endpoint.value=aiLocalEndpoint;endpoint.autocomplete='url';endpoint.setAttribute('aria-label','Local AI endpoint');
+   endpoint.onchange=()=>{aiLocalEndpoint=endpoint.value.trim().replace(/\/+$/,'');localStorage.setItem('skillhub-local-ai-endpoint',aiLocalEndpoint)};
+   el('label','Local model endpoint ',d).append(endpoint);
+   el('small','Uses a local llama.cpp server. Keep it bound to 127.0.0.1 and allow only this site in its CORS origins. No API fee; model downloads use disk space and generation uses your computer’s CPU/GPU and electricity.',d);
+ }else{
+   const endpoint=el('input',undefined,d);endpoint.type='url';endpoint.placeholder='https://your-worker.your-subdomain.workers.dev';endpoint.value=aiEndpoint;endpoint.autocomplete='url';endpoint.setAttribute('aria-label','Skill Hub AI backend URL');
+   endpoint.onchange=()=>{aiEndpoint=endpoint.value.trim().replace(/\/+$/,'');localStorage.setItem('skillhub-ai-endpoint',aiEndpoint)};
+   el('label','Skill Hub AI backend URL ',d).append(endpoint);
+   const token=el('input',undefined,d);token.type='password';token.placeholder='Enter your Skill Hub access token for this tab';token.value=aiAccessToken;token.autocomplete='off';token.setAttribute('aria-label','Skill Hub AI access token');
+   token.oninput=()=>{aiAccessToken=token.value};
+   el('label','Skill Hub AI access token ',d).append(token);
+   el('small','The token is held only in page memory, not saved to localStorage or backups, but is visible to this browser session, developer tools and extensions. Only connect a provider whose age, app-audience and free-tier terms permit your use.',d);
+ }
 const budget=field(d,'Daily study minutes','number',s.budget,v=>{const n=Number(v);if(v.trim()&&Number.isInteger(n)&&n>=0&&n<=1440)s.budget=n;else alert('Enter a whole number from 0 to 1440.')});budget.min=0;budget.max=1440;budget.disabled=blocked;
 function choice(label,key,options){const select=el('select',undefined,el('label',label+' ',d));for(const [value,title] of options){const o=el('option',title,select);o.value=value}select.value=String(p[key]);select.onchange=()=>{if(blocked)return;s.preferences={...p,[key]:key==='session'?Number(select.value):select.value};save();render()};select.disabled=blocked}
 choice('Preferred session duration','session',[15,25,30,45,60,90].map(n=>[String(n),n+' minutes']));
