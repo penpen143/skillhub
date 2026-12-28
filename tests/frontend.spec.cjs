@@ -84,6 +84,8 @@ test('tolerates incomplete optional metadata and resets an invalid saved exam dr
   await page.reload();
   await page.getByRole('button', { name: 'Notebook', exact: true }).click();
   await page.getByRole('button', { name: 'Practice & Exams', exact: true }).click();
-  await expect(page.getByText('Start / retake test')).toBeVisible();
+  await page.locator('#workspace summary').filter({ hasText: 'Compatibility skill' }).click();
+  await page.locator('#workspace summary').filter({ hasText: 'C: Setup and syntax' }).click();
+  await expect(page.locator('#workspace').getByRole('button', { name: 'Start / retake test' })).toBeVisible();
   expect(errors).toEqual([]);
 });
