@@ -15,10 +15,10 @@ self.addEventListener('fetch',event=>{
   const request=event.request;
   if(request.method!=='GET'||new URL(request.url).origin!==self.location.origin)return;
   event.respondWith(fetch(request).then(response=>{
-    if(response&&response.ok){
-      const copy=response.clone();
-      event.waitUntil(caches.open(CACHE).then(cache=>cache.put(request,copy)));
-    }
-    return response;
-  }).catch(()=>caches.match(request).then(cached=>cached||caches.match('./index.html'))));
+    if(!response||!response.ok)return response;
+    return caches.open(CACHE).then(cache=>cache.put(request,response.clone())).then(()=>response);
+  }).catch(()=>caches.match(request).then(cached=>{
+    if(cached)return cached;
+    return request.mode==='navigate'?caches.match('./index.html'):Response.error();
+  })));
 });
