@@ -290,8 +290,8 @@ if(savedCourses().length){
   btn(panel,'Add course topics to roadmap',()=>{
    const proposed=[];
    c.modules.forEach((m,mi)=>{
-    m.topics.forEach((topic,ti)=>proposed.push({name:c.title+': '+m.title+' — '+topic,objective:m.objective,minutes:Math.max(15,Math.round(m.estimatedMinutes/(m.topics.length+1))),module:m.title,order:mi*10+ti}));
-    proposed.push({name:c.title+': '+m.title+' — Practical activity',objective:m.objective,minutes:Math.max(15,Math.round(m.estimatedMinutes/(m.topics.length+1))),module:m.title,order:mi*10+m.topics.length});
+    m.topics.forEach((topic,ti)=>proposed.push({name:c.title+' / '+m.title+': '+topic,objective:m.objective,minutes:Math.max(15,Math.round(m.estimatedMinutes/(m.topics.length+1))),module:m.title,order:mi*10+ti}));
+    proposed.push({name:c.title+' / '+m.title+': Practical activity',objective:m.objective,minutes:Math.max(15,Math.round(m.estimatedMinutes/(m.topics.length+1))),module:m.title,order:mi*10+m.topics.length});
    });
    const existing=new Set(p.tasks.map(t=>String(t.name||'').trim().toLowerCase()));
    const fresh=proposed.filter(x=>!existing.has(x.name.trim().toLowerCase()));
