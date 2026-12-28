@@ -112,6 +112,7 @@ test('generates, validates and persists an AI course without replacing roadmap p
   const project = page.locator('#projects article').filter({ hasText: 'Course Builder Test' });
   await project.getByText('Roadmap, resources and notebook').click();
   await project.getByRole('button', { name: 'Generate roadmap' }).click();
+  await project.locator('.task input[type="checkbox"]').first().check();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByLabel('Skill Hub AI backend URL').fill('https://worker.test');
   await page.getByLabel('Skill Hub AI access token').fill('test-session-token');
@@ -144,6 +145,7 @@ test('generates, validates and persists an AI course without replacing roadmap p
   await reloaded.getByText('Roadmap, resources and notebook').click();
   await expect(reloaded).toContainText('Generated Course Test');
   await expect(reloaded.locator('.task')).toHaveCount(9);
+  await expect(reloaded.locator('.task input[type="checkbox"]').first()).toBeChecked();
   await reloaded.locator('summary').filter({ hasText: 'Complete course manual' }).click();
   await reloaded.locator('summary').filter({ hasText: 'Generated Course Test' }).click();
   page.once('dialog', d => d.accept());
@@ -154,6 +156,7 @@ test('generates, validates and persists an AI course without replacing roadmap p
   const afterApply = page.locator('#projects article').filter({ hasText: 'Course Builder Test' });
   await afterApply.getByText('Roadmap, resources and notebook').click();
   await expect(afterApply.locator('.task')).toHaveCount(21);
+  await expect(afterApply.locator('.task input[type="checkbox"]').first()).toBeChecked();
   await afterApply.locator('summary').filter({ hasText: 'Complete course manual' }).click();
   await afterApply.locator('summary').filter({ hasText: 'Generated Course Test' }).click();
   await afterApply.getByRole('button', { name: 'Add course topics to roadmap' }).click();
