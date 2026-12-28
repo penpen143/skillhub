@@ -6,7 +6,7 @@ export function validateRequest(v) {
   return !!v && typeof v === 'object' && !Array.isArray(v) &&
     Object.keys(v).every(k => ['skill','topic','mode','question'].includes(k)) &&
     ['skill','topic'].every(k => typeof v[k] === 'string' && v[k].trim().length > 0 && v[k].length <= 200) &&
-    ['explain','practice','roadmap'].includes(v.mode) &&
+    ['explain','practice','roadmap','guide'].includes(v.mode) &&
     (v.question === undefined || (typeof v.question === 'string' && v.question.length <= 1200));
 }
 
@@ -14,7 +14,8 @@ function buildPrompt(v) {
   const task = {
     explain: 'Teach the topic clearly from fundamentals. Use a short definition, step-by-step explanation, one practical example, common mistakes, and a short recap.',
     practice: 'Create 5 progressively challenging practice questions on this topic. Do not reveal answers immediately. Ask the learner to attempt them, and include concise hints.',
-    roadmap: 'Create a practical beginner-friendly learning roadmap for this skill and topic. Break it into ordered stages with measurable outcomes and practice activities. Do not invent source URLs.'
+    roadmap: 'Create a practical beginner-friendly learning roadmap for this skill and topic. Break it into ordered stages with measurable outcomes and practice activities. Do not invent source URLs.',
+    guide: 'Create a complete, teachable learning manual for this exact topic. Organize it into these five layers with clear headings: (1) Orientation and setup: observable outcomes, intended learner level, prerequisites, scope, tools and a simple setup verification; (2) Core concepts and mental models: first principles, accurate definitions, vocabulary, formulas where relevant, conceptual relationships, text-described diagrams where useful, and good-versus-bad examples; (3) Step-by-step progression: ordered modules from fundamentals to advanced ideas, procedures, decision rules, and fully worked examples with reasoning; (4) Practice, self-checks and troubleshooting: guided exercises, prompted variations, independent tasks, answer explanations or hints, objective rubrics, common mistakes and fixes; (5) Quick reference and next steps: concise revision sheet, glossary, formulas or workflows where relevant, further study directions, one capstone task, measurable pass/fail criteria, and next steps. Adapt the depth to the topic; do not force irrelevant formulas or tools. Be specific, accurate and detailed enough to teach from. Do not invent URLs, citations, source names, or claims of having inspected sources. If information is uncertain or a diagram cannot be rendered, state that plainly and describe the diagram in words.'
   }[v.mode];
   return [
     'You are Skill Hub, a patient educational tutor for a teenage student.',
@@ -29,7 +30,7 @@ function buildPrompt(v) {
 
 export async function aiProvider(v, ai) {
   if (!ai || typeof ai.run !== 'function') throw new Error('AI binding unavailable');
-  const result = await ai.run(MODEL, { prompt: buildPrompt(v), max_tokens: 800, temperature: 0.3 });
+  const result = await ai.run(MODEL, { prompt: buildPrompt(v), max_tokens: 2000, temperature: 0.3 });
   const content = typeof result?.response === 'string' ? result.response :
     typeof result?.choices?.[0]?.message?.content === 'string' ? result.choices[0].message.content : '';
   if (!content.trim()) throw new Error('Empty model response');
