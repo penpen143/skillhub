@@ -46,7 +46,7 @@ test('creates a skill, generates roadmap tasks, and preserves them after reload'
 
 test('settings theme change applies and survives a reload', async ({ page }) => {
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
-  await page.locator('#localPreferences select').nth(2).selectOption('dark');
+  await page.getByLabel('Theme').selectOption('dark');
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
   await page.reload();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -115,6 +115,7 @@ test('generates, validates and persists an AI course without replacing roadmap p
   await project.locator('summary').filter({ hasText: /\d+% \(/ }).click();
   await project.locator('.task input[type="checkbox"]').first().check();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('AI connection mode').selectOption('worker');
   await page.getByLabel('Skill Hub AI backend URL').fill('https://worker.test');
   await page.getByLabel('Skill Hub AI access token').fill('test-session-token');
   await page.getByRole('button', { name: 'My Skills', exact: true }).click();
@@ -165,4 +166,18 @@ test('generates, validates and persists an AI course without replacing roadmap p
   await afterApply.getByRole('button', { name: 'Add course topics to roadmap' }).click();
   await expect(afterApply.locator('.task')).toHaveCount(21);
   expect(errors).toEqual([]);
+});
+
+test('local AI mode is the default and stores only a loopback endpoint', async ({ page }) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.getByLabel('AI connection mode')).toHaveValue('local');
+  await expect(page.getByLabel('Local AI endpoint')).toHaveValue('http://127.0.0.1:8080/v1');
+  await expect(page.getByLabel('Skill Hub AI access token')).toHaveCount(0);
+  await page.getByLabel('Local AI endpoint').fill('http://localhost:8080/v1');
+  await page.getByLabel('Local AI endpoint').press('Tab');
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('skillhub-local-ai-endpoint'))).toBe('http://localhost:8080/v1');
+  await page.getByLabel('AI connection mode').selectOption('worker');
+  await expect(page.getByLabel('Skill Hub AI access token')).toBeVisible();
+  await page.getByLabel('AI connection mode').selectOption('local');
+  await expect(page.getByLabel('Skill Hub AI access token')).toHaveCount(0);
 });
