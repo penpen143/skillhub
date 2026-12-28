@@ -52,3 +52,38 @@ test('settings theme change applies and survives a reload', async ({ page }) => 
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
 });
+
+test('tolerates incomplete optional metadata and resets an invalid saved exam draft', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.evaluate(() => {
+    localStorage.setItem('skillhub-v1', JSON.stringify({
+      schemaVersion: 1,
+      budget: 180,
+      projects: [{
+        id: 'compatibility-skill',
+        name: 'Compatibility skill',
+        priority: 'Unexpected priority',
+        target: '',
+        tasks: [{
+          name: 'C: Setup and syntax',
+          done: false,
+          roadmapMeta: { level: 'Foundation', estimatedMinutes: 30, objective: 'Learn basics', completion: 'Practice' },
+          completionHistory: [null],
+          generatedNotes: [null],
+          exam: { length: 1 },
+          examDraft: { chosen: 'invalid draft' }
+        }],
+        notes: '',
+        summary: '',
+        minutes: 0,
+        resources: []
+      }]
+    }));
+  });
+  await page.reload();
+  await page.getByRole('button', { name: 'Notebook', exact: true }).click();
+  await page.getByRole('button', { name: 'Practice & Exams', exact: true }).click();
+  await expect(page.getByText('Start / retake test')).toBeVisible();
+  expect(errors).toEqual([]);
+});
