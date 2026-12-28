@@ -36,11 +36,11 @@ test('creates a skill, generates roadmap tasks, and preserves them after reload'
   await project.getByText('Roadmap, resources and notebook').click();
   await project.getByPlaceholder('What do you want to achieve?').fill('Build a small project');
   await project.getByRole('button', { name: 'Generate roadmap' }).click();
-  await expect(project.locator('.task')).toHaveCount(5, { timeout: 5000 });
+  await expect(project.locator('.task')).toHaveCount(9, { timeout: 5000 });
   await page.reload();
   await page.getByRole('button', { name: 'My Skills', exact: true }).click();
   await expect(page.locator('#projects')).toContainText('Browser Test Skill');
-  await expect(page.locator('#projects .task')).toHaveCount(5);
+  await expect(page.locator('#projects .task')).toHaveCount(9);
   expect(errors).toEqual([]);
 });
 
