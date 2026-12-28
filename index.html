@@ -229,7 +229,10 @@ const seen=new Set();return base.filter(q=>{if(seen.has(q[0])||new Set(q.slice(1
 }
 function examCount(t){const target=(t.name.startsWith('C: ')?examCounts[t.name.slice(3)]:0)||(/project|advanced|language-specific|trees, graphs/i.test(t.name)?25:/numerical|analysis|simulation/i.test(t.name)?20:/functions|arrays|practice/i.test(t.name)?15:10);return Math.min(target,(examQuestions(t)||[]).length)}
 function examUI(parent,p,t,questions){
-const panel=el('details',undefined,parent),count=t.examDraft?.chosen?.length||examCount(t);
+const draft=t.examDraft;
+const draftValid=!!draft&&Array.isArray(draft.chosen)&&draft.chosen.length>0&&draft.chosen.every(q=>Array.isArray(q)&&(q.length===2||q.length>=3)&&q.every(x=>typeof x==='string'))&&['answers','flags','skipped','options'].every(k=>Array.isArray(draft[k])&&draft[k].length===draft.chosen.length)&&draft.options.every((opts,i)=>Array.isArray(opts)&&opts.length===draft.chosen[i].length-1&&opts.every(x=>typeof x==='string'))&&Number.isInteger(draft.index)&&draft.index>=0&&draft.index<draft.chosen.length;
+if(draft&&!draftValid)delete t.examDraft;
+const panel=el('details',undefined,parent),count=draftValid?draft.chosen.length:examCount(t);
 el('summary','Topic test · '+count+' questions',panel);
 const previous=Array.isArray(t.exam)?t.exam:[];if(previous.length){const last=previous[previous.length-1];el('p','Last score: '+last.score+'% · '+last.grade+' · Attempts: '+previous.length,panel)}
 const area=el('div',undefined,panel);
