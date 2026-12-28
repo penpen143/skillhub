@@ -50,7 +50,7 @@ function buildPrompt(v) {
 
 export async function aiProvider(v, ai) {
   if (!ai || typeof ai.run !== 'function') throw new Error('AI binding unavailable');
-  const result = await ai.run(MODEL, { prompt: buildPrompt(v), max_tokens: 2000, temperature: 0.3 });
+  const result = await ai.run(MODEL, { prompt: buildPrompt(v), max_completion_tokens: 2000, temperature: 0.3 });
   const content = typeof result?.response === 'string' ? result.response :
     typeof result?.choices?.[0]?.message?.content === 'string' ? result.choices[0].message.content : '';
   if (!content.trim()) throw new Error('Empty model response');
