@@ -102,3 +102,46 @@ test('service worker serves the app after the network goes offline', async ({ pa
   await expect(page).toHaveTitle('Skill Hub');
   await expect(page.locator('#navigation button')).toHaveCount(9);
 });
+
+test('generates, validates and persists an AI course without replacing roadmap progress', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.getByRole('button', { name: 'My Skills', exact: true }).click();
+  await page.locator('#name').fill('Course Builder Test');
+  await page.locator('#add button').click();
+  const project = page.locator('#projects article').filter({ hasText: 'Course Builder Test' });
+  await project.getByText('Roadmap, resources and notebook').click();
+  await project.getByRole('button', { name: 'Generate roadmap' }).click();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('Skill Hub AI backend URL').fill('https://worker.test');
+  await page.getByLabel('Skill Hub AI access token').fill('test-session-token');
+  await page.getByRole('button', { name: 'My Skills', exact: true }).click();
+  const modules = Array.from({ length: 4 }, (_, i) => ({
+    title: 'Module ' + (i + 1),
+    objective: 'Demonstrate objective ' + (i + 1),
+    topics: ['Concept A', 'Concept B'],
+    practice: 'Complete a practical task',
+    estimatedMinutes: 60
+  }));
+  await page.route('https://worker.test/api/study', async route => {
+    const request = route.request().postDataJSON();
+    expect(request.mode).toBe('course');
+    expect(request.skill).toBe('Course Builder Test');
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({
+      mode: 'course', model: 'test-model', content: '{}',
+      course: { title: 'Generated Course Test', description: 'A test course', level: 'Beginner', modules }
+    }) });
+  });
+  const courseProject = page.locator('#projects article').filter({ hasText: 'Course Builder Test' });
+  await courseProject.getByText('Roadmap, resources and notebook').click();
+  await courseProject.getByRole('button', { name: 'Generate complete AI course' }).click();
+  await expect(courseProject).toContainText('Course generated and saved locally.');
+  await expect(courseProject).toContainText('Generated Course Test');
+  await page.reload();
+  await page.getByRole('button', { name: 'My Skills', exact: true }).click();
+  const reloaded = page.locator('#projects article').filter({ hasText: 'Course Builder Test' });
+  await reloaded.getByText('Roadmap, resources and notebook').click();
+  await expect(reloaded).toContainText('Generated Course Test');
+  await expect(reloaded.locator('.task')).toHaveCount(9);
+  expect(errors).toEqual([]);
+});
