@@ -5,7 +5,8 @@ workers_dev = false
 
 [[ratelimits]]
 name = "STUDY_LIMITER"
-namespace_id = "1001"
+# Replace this with the real namespace ID created in Cloudflare before deployment.
+namespace_id = "REPLACE_WITH_REAL_RATE_LIMIT_NAMESPACE_ID"
 simple = { limit = 10, period = 60 }
 
 # STUDY_TOKEN must be configured as a deployment secret.
