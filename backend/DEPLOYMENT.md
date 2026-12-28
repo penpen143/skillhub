@@ -55,7 +55,7 @@ Do not paste the secret into a command-line argument, source file, GitHub issue,
 4. Enter the same `STUDY_TOKEN` value into the access-token field.
 5. Open a skill topic, choose a tutor mode, enter a learning question, and select **Generate with AI**.
 
-The access token is held in the current page session only and must be re-entered after a page reload. The Worker URL is saved in that browser's local storage.
+The access token is held in page memory only and must be re-entered after a page reload. However, any secret entered into a browser page can be inspected by that browser session, developer tools, extensions, or injected scripts. This is not a production-grade sign-in flow. Do not use a shared device or treat the token as hidden from the browser user. The Worker URL is saved in that browser's local storage.
 
 ## Verify the deployment
 
@@ -68,7 +68,8 @@ A successful GitHub Pages deployment does not prove that the Cloudflare Worker i
 
 ## Current limitations
 
-- The AI Tutor supports explain, practice, and mini-roadmap text generation.
-- Mini-roadmaps are not yet automatically converted into dashboard tasks.
-- Automatic notes, uploaded-source analysis, background notifications, and AI fallback providers are not part of this deployment.
+- The Worker supports explain, practice, mini-roadmap, guide, notes, review, and structured course response modes. The course mode is backend-only; there is no connected course-builder screen yet.
+- Mini-roadmaps and generated courses are not automatically converted into dashboard tasks.
+- AI answers are not grounded in verified source retrieval. Uploaded-file analysis, automatic source citations, background push notifications, cloud sync, and AI fallback providers are not implemented.
+- The Worker is not deployed by this repository's GitHub Pages workflow. A successful Pages build does not mean the AI backend is live.
 - Free AI usage is quota-limited and may change; monitor the Cloudflare dashboard for current usage and limits.
