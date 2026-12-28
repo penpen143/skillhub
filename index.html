@@ -294,7 +294,7 @@ if(savedCourses().length){
     proposed.push({name:c.title+' / '+m.title+': Practical activity',objective:m.objective,minutes:Math.max(15,Math.round(m.estimatedMinutes/(m.topics.length+1))),module:m.title,order:mi*10+m.topics.length});
    });
    const existing=new Set(p.tasks.map(t=>String(t.name||'').trim().toLowerCase()));
-   const fresh=proposed.filter(x=>!existing.has(x.name.trim().toLowerCase()));
+   const fresh=proposed.filter(x=>{const key=x.name.trim().toLowerCase();if(existing.has(key))return false;existing.add(key);return true});
    if(!fresh.length){applyStatus.textContent='All course topics are already in this roadmap. No duplicates were added.';return}
    if(!confirm('Add '+fresh.length+' new course tasks to this skill roadmap? Existing tasks and completion history will be preserved.'))return;
    const original=p.tasks;
