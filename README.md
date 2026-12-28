@@ -45,7 +45,7 @@ npx playwright install chromium
 npx playwright test
 ```
 
-GitHub Actions runs these checks and a separate browser smoke test after a successful Pages deployment.
+GitHub Actions runs these checks, local browser-flow tests and a live-site browser smoke test.
 
 ## Not yet complete
 
