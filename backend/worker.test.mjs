@@ -17,7 +17,7 @@ test('missing limiter',async()=>assert.equal((await worker.fetch(request(),{STUD
 test('rate limit',async()=>assert.equal((await worker.fetch(request(),{...env,STUDY_LIMITER:{limit:async()=>({success:false})}})).status,429));
 test('wrong origin',async()=>assert.equal((await worker.fetch(request(valid,{Origin:'https://example.invalid'}),env)).status,403));
 test('invalid mode',async()=>assert.equal((await worker.fetch(request({...valid,mode:'invalid'}),env)).status,400));
-test('full learning guide mode is accepted',async()=>{const r=await worker.fetch(request({...valid,mode:'guide',question:'Build the five-layer guide'}),env);const d=await r.json();assert.equal(r.status,200);assert.equal(d.mode,'guide');assert.match(d.content,/loop/i)});
+test('full learning guide mode is accepted',async()=>{const r=await worker.fetch(request({...valid,mode:'guide',question:'Build the five-layer guide'}),env);const d=await r.json();assert.equal(r.status,200);assert.equal(d.mode,'guide');assert.match(d.content,/loop/i)});test('structured study notes mode is accepted',async()=>{const r=await worker.fetch(request({...valid,mode:'notes',question:'Create revision notes from my study session'}),env);const d=await r.json();assert.equal(r.status,200);assert.equal(d.mode,'notes');assert.match(d.content,/loop/i)});
 test('unexpected private data',async()=>assert.equal((await worker.fetch(request({...valid,source:'test'}),env)).status,400));
 test('oversized body',async()=>assert.equal((await worker.fetch(request({...valid,topic:'x'.repeat(5000)}),env)).status,413));
 test('wrong content type',async()=>assert.equal((await worker.fetch(request(valid,{'Content-Type':'text/plain'}),env)).status,415));
