@@ -54,3 +54,28 @@ test('wrong method',async()=>assert.equal((await worker.fetch(request(valid,{},'
 test('preflight',async()=>assert.equal((await worker.fetch(request(valid,{},'OPTIONS'),env)).status,204));
 test('wrong route',async()=>assert.equal((await worker.fetch(request(valid,{},'POST','/unknown'),env)).status,404));
 test('question is optional but bounded',()=>{assert.equal(validateRequest({...valid,question:'Explain with example'}),true);assert.equal(validateRequest({...valid,question:'x'.repeat(1201)}),false)});
+
+test('OpenAI-compatible adapter uses server-side configuration and parses response',async()=>{
+  let seen;
+  const result=await aiProvider(valid,undefined,{
+    AI_PROVIDER:'openai-compatible',AI_BASE_URL:'https://api.example.test/v1/chat/completions',
+    AI_MODEL:'free-model',AI_API_KEY:'server-only-test-key',
+    fetchImpl:async(url,options)=>{seen={url,options};return new Response(JSON.stringify({choices:[{message:{content:'A loop repeats instructions.'}}]}),{status:200,headers:{'Content-Type':'application/json'}})}
+  });
+  assert.equal(result.model,'free-model');
+  assert.match(result.content,/loop repeats/i);
+  assert.equal(seen.options.headers.Authorization,'Bearer server-only-test-key');
+  assert.equal(JSON.parse(seen.options.body).model,'free-model');
+});
+test('OpenAI-compatible adapter refuses incomplete config without fallback',async()=>{
+  await assert.rejects(()=>aiProvider(valid,fakeAI,{AI_PROVIDER:'openai-compatible',AI_BASE_URL:'https://api.example.test/v1/chat/completions'}),/configuration is incomplete/);
+});
+test('OpenAI-compatible adapter rejects non-HTTPS endpoints',async()=>{
+  await assert.rejects(()=>aiProvider(valid,fakeAI,{AI_PROVIDER:'openai-compatible',AI_BASE_URL:'http://api.example.test/chat',AI_MODEL:'free-model',AI_API_KEY:'test',fetchImpl:async()=>{throw new Error('must not fetch')}}),/configuration is incomplete/);
+});
+test('unsupported provider fails closed',async()=>{
+  await assert.rejects(()=>aiProvider(valid,fakeAI,{AI_PROVIDER:'unknown'}),/Unsupported AI provider/);
+});
+test('provider HTTP errors are not silently routed to another provider',async()=>{
+  await assert.rejects(()=>aiProvider(valid,fakeAI,{AI_PROVIDER:'openai-compatible',AI_BASE_URL:'https://api.example.test/chat',AI_MODEL:'free-model',AI_API_KEY:'test',fetchImpl:async()=>new Response('',{status:429})}),/status 429/);
+});
