@@ -101,7 +101,7 @@ export default {
     if (!env.STUDY_TOKEN || env.STUDY_TOKEN.length < 32) return reply(503, {error:'Access not configured'});
     if (request.headers.get('Authorization') !== 'Bearer ' + env.STUDY_TOKEN) return reply(401, {error:'Unauthorized'});
     if (!env.STUDY_LIMITER) return reply(503, {error:'Rate limiter not configured'});
-    if (!env.AI || typeof env.AI.run !== 'function') return reply(503, {error:'AI service not configured'});
+    if ((env.AI_PROVIDER || 'workers-ai') === 'workers-ai' && (!env.AI || typeof env.AI.run !== 'function')) return reply(503, {error:'AI service not configured'});
     try {
       const limit = await env.STUDY_LIMITER.limit({key:'study-owner'});
       if (!limit.success) return reply(429, {error:'Rate limit exceeded'});
