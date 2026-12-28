@@ -135,7 +135,7 @@ test('generates, validates and persists an AI course without replacing roadmap p
     }) });
   });
   const courseProject = page.locator('#projects article').filter({ hasText: 'Course Builder Test' });
-  await courseProject.getByText('Roadmap, resources and notebook').click();
+  if (!(await courseProject.getByRole('button', { name: 'Generate complete AI course' }).isVisible())) await courseProject.getByText('Roadmap, resources and notebook').click();
   await courseProject.locator('summary').filter({ hasText: 'Complete course manual' }).click();
   await courseProject.getByRole('button', { name: 'Generate complete AI course' }).click();
   await expect(courseProject).toContainText('Course generated and saved locally.');
