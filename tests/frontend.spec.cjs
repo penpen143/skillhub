@@ -89,3 +89,12 @@ test('tolerates incomplete optional metadata and resets an invalid saved exam dr
   await expect(page.locator('#workspace').getByRole('button', { name: 'Start / retake test' })).toBeVisible();
   expect(errors).toEqual([]);
 });
+
+test('service worker serves the app after the network goes offline', async ({ page, context }) => {
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await page.reload();
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page).toHaveTitle('Skill Hub');
+  await expect(page.locator('#navigation button')).toHaveCount(9);
+});
