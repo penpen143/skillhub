@@ -105,7 +105,7 @@ const link=el('a',title,row);link.href=url;link.target='_blank';link.rel='noopen
 });}
 }
 function aiStudyUI(parent,p,t){
- const d=el('details',undefined,parent);el('summary','AI Tutor · live provider connection',d);
+ const d=el('details',undefined,parent);el('summary','AI Tutor · optional backend connection',d);
  el('small','Uses the optional Skill Hub Worker backend. Configure its URL and a session token in Settings. The token is not saved, but can be inspected by this browser session and its developer tools; this is not production-grade sign-in.',d);
  const question=el('textarea',undefined,d);question.placeholder='Ask a question about this topic…';question.value=t.tutorQuestion||'';question.oninput=()=>{t.tutorQuestion=question.value;save()};
  const mode=el('select',undefined,d);
@@ -127,9 +127,7 @@ function aiStudyUI(parent,p,t){
    }catch(e){result.textContent='AI request failed: '+(e.message||'Check the backend URL, token and provider configuration.')}
  });
  const saveOutput=btn(d,'Append answer to skill notebook',()=>{if(!output.value.trim())return;if(mode.value==='guide'){t.guide=t.guide||{};t.guide.fullGuide=output.value;t.guide.generatedAt=new Date().toISOString();save();result.textContent='Complete guide saved to this topic. Open Learning guide to review and edit it.';saveOutput.textContent='Update saved topic guide';return}if(mode.value==='notes'){t.generatedNotes=Array.isArray(t.generatedNotes)?t.generatedNotes:[];t.generatedNotes.push({id:crypto.randomUUID(),title:'Study notes · '+new Date().toLocaleDateString(),content:output.value,createdAt:new Date().toISOString(),source:'AI Tutor'});save();result.textContent='Structured notes saved to this topic. You can edit or delete them in Learning guide or Notebook.';saveOutput.textContent='Save another set of study notes';render();return}if(mode.value==='review'){t.generatedNotes=Array.isArray(t.generatedNotes)?t.generatedNotes:[];t.generatedNotes.push({id:crypto.randomUUID(),title:'Knowledge review · '+new Date().toLocaleDateString(),content:output.value,createdAt:new Date().toISOString(),source:'AI Knowledge Review'});save();result.textContent='Knowledge review saved to this topic. You can edit or delete it in Learning guide or Notebook.';saveOutput.textContent='Save another knowledge review';render();return}if(confirm('Append this AI-generated material to the skill notebook?')){p.notes=(p.notes||'')+'\n\n'+t.name+' — AI Tutor\n'+output.value;save();render()}});mode.onchange=()=>{question.placeholder=mode.value==='review'?'Paste your explanation or answer for this topic. Include what you understand and where you feel unsure.':mode.value==='practice'?'Ask for practice questions or paste your attempted answers…':'Ask a question about this topic…';saveOutput.textContent=mode.value==='guide'?'Save complete guide to this topic':mode.value==='notes'?'Save study notes to this topic':mode.value==='review'?'Save knowledge review to this topic':'Append answer to skill notebook'};
- const manual=el('details',undefined,d);el('summary','Manual AI connection (copy and paste)',manual);
- el('small','Manual copy-and-paste mode is not available in this build. Connect a configured backend in Settings to use live AI.',manual);
-}
+ }
 function roadmapStructure(names,estimate){
 return names.map((name,i)=>{
 const level=i<Math.ceil(names.length/3)?'Foundation':i<Math.ceil(2*names.length/3)?'Intermediate':'Advanced';
