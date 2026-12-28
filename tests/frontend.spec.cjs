@@ -1,0 +1,54 @@
+const { test, expect } = require('@playwright/test');
+
+test.beforeEach(async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  await page.reload();
+});
+
+test('app loads all nine navigation sections without runtime errors', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.reload();
+  const labels = await page.locator('#navigation button').allTextContents();
+  expect(labels).toEqual([
+    'Dashboard', 'My Skills', 'Learning Resources', 'Study Planner',
+    'Practice & Exams', 'Notebook', 'Analytics', 'AI Tutor', 'Settings'
+  ]);
+  for (const label of labels) {
+    await page.getByRole('button', { name: label, exact: true }).click();
+    await expect(page.locator('main')).toBeVisible();
+  }
+  expect(errors).toEqual([]);
+});
+
+test('creates a skill, generates roadmap tasks, and preserves them after reload', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.getByRole('button', { name: 'My Skills', exact: true }).click();
+  await page.locator('#name').fill('Browser Test Skill');
+  await page.locator('#add button').click();
+  const project = page.locator('#projects article').filter({ hasText: 'Browser Test Skill' });
+  await expect(project).toBeVisible();
+  await project.getByText('Roadmap, resources and notebook').click();
+  await project.getByPlaceholder('What do you want to achieve?').fill('Build a small project');
+  await project.getByRole('button', { name: 'Generate roadmap' }).click();
+  await expect(project.locator('.task')).toHaveCount(5, { timeout: 5000 });
+  await page.reload();
+  await page.getByRole('button', { name: 'My Skills', exact: true }).click();
+  await expect(page.locator('#projects')).toContainText('Browser Test Skill');
+  await expect(page.locator('#projects .task')).toHaveCount(5);
+  expect(errors).toEqual([]);
+});
+
+test('settings theme change applies and survives a reload', async ({ page }) => {
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.locator('#localPreferences select').nth(2).selectOption('dark');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.reload();
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+});
