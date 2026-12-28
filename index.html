@@ -268,7 +268,7 @@ btn(d,'Generate complete AI course',async()=>{
  if(!aiEndpoint.trim()||!aiAccessToken){courseStatus.textContent='Configure the optional Worker URL and session token in Settings first. Browser-entered tokens are inspectable; do not use this on a shared device.';return}
  const level=p.roadmapPlan?.level||'Beginner',goal=p.roadmapPlan?.goal||'Build practical understanding from fundamentals';
  const question='Current level: '+level+'. Learning goal: '+goal+'. Daily study allocation: '+(p.roadmapPlan?.minutes||'not specified')+' minutes.'+(p.target?' Target date: '+p.target+'.':' No target date is set; do not invent a deadline.')+' Create a course with clear prerequisites and practical progression.';
- const endpoint=aiEndpoint.trim().replace(/\\/+$/,'');courseStatus.textContent='Generating course…';
+ const endpoint=aiEndpoint.trim().replace(/\/+$/,'');courseStatus.textContent='Generating course…';
  try{
   const response=await fetch(endpoint+'/api/study',{method:'POST',headers:{'Authorization':'Bearer '+aiAccessToken,'Content-Type':'application/json'},body:JSON.stringify({skill:p.name,topic:goal,mode:'course',question})});
   const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||('Request failed ('+response.status+')'));
