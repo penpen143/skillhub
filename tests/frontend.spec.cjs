@@ -112,7 +112,7 @@ test('generates, validates and persists an AI course without replacing roadmap p
   const project = page.locator('#projects article').filter({ hasText: 'Course Builder Test' });
   await project.getByText('Roadmap, resources and notebook').click();
   await project.getByRole('button', { name: 'Generate roadmap' }).click();
-  await project.locator('summary').filter({ hasText: /\\d+% \\(/ }).click();
+  await project.locator('summary').filter({ hasText: /\d+% \(/ }).click();
   await project.locator('.task input[type="checkbox"]').first().check();
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   await page.getByLabel('Skill Hub AI backend URL').fill('https://worker.test');
@@ -144,7 +144,7 @@ test('generates, validates and persists an AI course without replacing roadmap p
   await page.getByRole('button', { name: 'My Skills', exact: true }).click();
   const reloaded = page.locator('#projects article').filter({ hasText: 'Course Builder Test' });
   await reloaded.getByText('Roadmap, resources and notebook').click();
-  await reloaded.locator('summary').filter({ hasText: /\\d+% \\(/ }).click();
+  await reloaded.locator('summary').filter({ hasText: /\d+% \(/ }).click();
   await expect(reloaded).toContainText('Generated Course Test');
   await expect(reloaded.locator('.task')).toHaveCount(9);
   await expect(reloaded.locator('.task input[type="checkbox"]').first()).toBeChecked();
@@ -157,7 +157,7 @@ test('generates, validates and persists an AI course without replacing roadmap p
   await page.getByRole('button', { name: 'My Skills', exact: true }).click();
   const afterApply = page.locator('#projects article').filter({ hasText: 'Course Builder Test' });
   await afterApply.getByText('Roadmap, resources and notebook').click();
-  await afterApply.locator('summary').filter({ hasText: /\\d+% \\(/ }).click();
+  await afterApply.locator('summary').filter({ hasText: /\d+% \(/ }).click();
   await expect(afterApply.locator('.task')).toHaveCount(21);
   await expect(afterApply.locator('.task input[type="checkbox"]').first()).toBeChecked();
   await afterApply.locator('summary').filter({ hasText: 'Complete course manual' }).click();
