@@ -79,3 +79,19 @@ test('unsupported provider fails closed',async()=>{
 test('provider HTTP errors are not silently routed to another provider',async()=>{
   await assert.rejects(()=>aiProvider(valid,fakeAI,{AI_PROVIDER:'openai-compatible',AI_BASE_URL:'https://api.example.test/chat',AI_MODEL:'free-model',AI_API_KEY:'test',fetchImpl:async()=>new Response('',{status:429})}),/status 429/);
 });
+
+test('external provider works without a Cloudflare AI binding',async()=>{
+  const externalEnv={
+    STUDY_TOKEN:token,
+    STUDY_LIMITER:{limit:async()=>({success:true})},
+    AI_PROVIDER:'openai-compatible',
+    AI_BASE_URL:'https://api.example.test/chat/completions',
+    AI_MODEL:'free-model',
+    AI_API_KEY:'server-only-test-key',
+    fetchImpl:async()=>new Response(JSON.stringify({choices:[{message:{content:'A loop repeats instructions.'}}]}),{status:200,headers:{'Content-Type':'application/json'}})
+  };
+  const r=await worker.fetch(request(),externalEnv);
+  const d=await r.json();
+  assert.equal(r.status,200);
+  assert.equal(d.model,'free-model');
+});
