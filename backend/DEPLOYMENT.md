@@ -47,6 +47,26 @@ The Wrangler configuration enables a `workers.dev` URL and uses rate-limit names
 
 Do not paste the secret into a command-line argument, source file, GitHub issue, or chat transcript.
 
+## Zero-hosted-API-cost local AI (recommended when provider terms are unsuitable)
+
+Skill Hub's Settings now defaults to **Local model on this computer**. This mode sends requests directly from the browser to a llama.cpp server listening on loopback. It does not use a hosted API key, Cloudflare Worker, or per-request cloud quota. It still uses local disk space, CPU/GPU time, memory, and electricity; the model weights must be downloaded separately and used under their own license.
+
+1. Obtain a llama.cpp build from the official [llama.cpp project](https://github.com/ggml-org/llama.cpp) and a compatible GGUF model whose license you have checked.
+2. Start the server on the same computer, keeping it bound to loopback. Example for Windows:
+
+   ```powershell
+   .\llama-server.exe -m "C:\models\your-model.gguf" --host 127.0.0.1 --port 8080 --alias skillhub-local --cors-origins https://penpen143.github.io
+   ```
+
+3. In Skill Hub → Settings, keep **Local model on this computer** selected and use `http://127.0.0.1:8080/v1` as the endpoint.
+4. Open a skill topic and use AI Tutor.
+
+Security notes:
+- Never change the host to `0.0.0.0` or expose this unauthenticated local endpoint to your network or the public internet.
+- CORS restricts browser origins; it is not authentication. Loopback binding is the key network boundary.
+- Local model quality and speed depend on the model and your hardware. No model is downloaded automatically by Skill Hub.
+- The browser sends only the current skill, topic, selected task and question to the local server.
+
 ## Provider configuration
 
 The default is `AI_PROVIDER=workers-ai`, which uses the existing Cloudflare AI binding and the model selected in `worker.mjs`.
@@ -59,6 +79,10 @@ To use an OpenAI-compatible provider instead, set these Worker environment varia
 - `AI_API_KEY`: a Worker secret, never a plain variable or frontend setting
 
 The adapter sends a bounded chat-completions request and expects the standard `choices[0].message.content` response. Confirm that the provider and exact model are genuinely free under its current terms before configuring it. This code does not enforce a provider's free-tier status; the account owner must verify quotas and disable any paid fallback or auto-top-up at the provider. Provider errors (including quota errors) fail closed; no other provider is called automatically. Never use a paid model or enable billing to work around a quota.
+
+## Connect Skill Hub's remote Worker mode
+
+Use this only if you have an eligible, permitted provider and a properly secured backend. The browser-held token remains a limitation; it is not production-grade authentication.
 
 ## Connect Skill Hub
 
@@ -84,5 +108,5 @@ A successful GitHub Pages deployment does not prove that the Cloudflare Worker i
 - The Worker supports explain, practice, mini-roadmap, guide, notes, review, and structured course response modes. The course mode is backend-only; there is no connected course-builder screen yet.
 - Mini-roadmaps and generated courses are not automatically converted into dashboard tasks.
 - AI answers are not grounded in verified source retrieval. Uploaded-file analysis, automatic source citations, background push notifications, cloud sync, and AI fallback providers are not implemented.
-- The Worker is not deployed by this repository's GitHub Pages workflow. A successful Pages build does not mean the AI backend is live.
+- The Worker is not deployed by this repository's GitHub Pages workflow. Local llama.cpp mode does not require this Worker. A successful Pages build does not mean the AI backend is live.
 - Free AI usage is provider-specific, quota-limited, and may change. Verify current terms and limits before enabling any provider.
