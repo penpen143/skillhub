@@ -3,6 +3,9 @@ main = "worker.mjs"
 compatibility_date = "2026-12-28"
 workers_dev = false
 
+[ai]
+binding = "AI"
+
 [[ratelimits]]
 name = "STUDY_LIMITER"
 # Replace this with the real namespace ID created in Cloudflare before deployment.
@@ -10,4 +13,4 @@ namespace_id = "REPLACE_WITH_REAL_RATE_LIMIT_NAMESPACE_ID"
 simple = { limit = 10, period = 60 }
 
 # STUDY_TOKEN must be configured as a deployment secret.
-# No live AI binding or public route is configured.
+# Never expose it in the Skill Hub browser code.
