@@ -48,19 +48,44 @@ function buildPrompt(v) {
   ].filter(Boolean).join('\n\n');
 }
 
-export async function aiProvider(v, ai) {
-  if (!ai || typeof ai.run !== 'function') throw new Error('AI binding unavailable');
-  const result = await ai.run(MODEL, { prompt: buildPrompt(v), max_completion_tokens: 2000, temperature: 0.3 });
-  const content = typeof result?.response === 'string' ? result.response :
-    typeof result?.choices?.[0]?.message?.content === 'string' ? result.choices[0].message.content : '';
+export async function aiProvider(v, ai, config = {}) {
+  const provider = config.AI_PROVIDER || 'workers-ai';
+  let content = '';
+  let model = MODEL;
+  if (provider === 'workers-ai') {
+    if (!ai || typeof ai.run !== 'function') throw new Error('AI binding unavailable');
+    const result = await ai.run(MODEL, { prompt: buildPrompt(v), max_completion_tokens: 2000, temperature: 0.3 });
+    content = typeof result?.response === 'string' ? result.response :
+      typeof result?.choices?.[0]?.message?.content === 'string' ? result.choices[0].message.content : '';
+  } else if (provider === 'openai-compatible') {
+    const endpoint = config.AI_BASE_URL;
+    const key = config.AI_API_KEY;
+    model = config.AI_MODEL || '';
+    let parsed;
+    try { parsed = new URL(endpoint); } catch { throw new Error('AI provider endpoint is not configured'); }
+    if (parsed.protocol !== 'https:' || !model || typeof key !== 'string' || !key) throw new Error('AI provider configuration is incomplete');
+    const fetcher = config.fetchImpl || fetch;
+    const response = await fetcher(endpoint, {
+      method: 'POST',
+      headers: { 'Authorization': 'Bearer ' + key, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ model, messages: [{ role: 'user', content: buildPrompt(v) }], max_tokens: 2000, temperature: 0.3 }),
+      signal: AbortSignal.timeout(25000)
+    });
+    if (!response.ok) throw new Error('AI provider request failed with status ' + response.status);
+    const result = await response.json();
+    content = typeof result?.choices?.[0]?.message?.content === 'string' ? result.choices[0].message.content :
+      Array.isArray(result?.choices?.[0]?.message?.content) ? result.choices[0].message.content.map(x => x?.text || '').join('') : '';
+  } else {
+    throw new Error('Unsupported AI provider');
+  }
   if (!content.trim()) throw new Error('Empty model response');
   if (v.mode === 'course') {
     let course;
     try { course = JSON.parse(content); } catch { throw new Error('Course response was not valid JSON'); }
     if (!validateGeneratedCourse(course)) throw new Error('Course response did not match the required structure');
-    return { mode: v.mode, skill: v.skill, topic: v.topic, simulated: false, model: MODEL, content: JSON.stringify(course), course, sources: [] };
+    return { mode: v.mode, skill: v.skill, topic: v.topic, simulated: false, model, content: JSON.stringify(course), course, sources: [] };
   }
-  return { mode: v.mode, skill: v.skill, topic: v.topic, simulated: false, model: MODEL, content: content.slice(0, 12000), sources: [] };
+  return { mode: v.mode, skill: v.skill, topic: v.topic, simulated: false, model, content: content.slice(0, 12000), sources: [] };
 }
 
 export default {
@@ -94,7 +119,7 @@ export default {
       body += decoder.decode();
       let v; try { v = JSON.parse(body); } catch { return reply(400, {error:'Invalid JSON'}); }
       if (!validateRequest(v)) return reply(400, {error:'Invalid study request'});
-      return reply(200, await aiProvider(v, env.AI));
+      return reply(200, await aiProvider(v, env.AI, env));
     } catch {
       return reply(503, {error:'AI request failed'});
     }
