@@ -13,7 +13,10 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/check-frontend.mjs
+      - run: node --check sw.js
+      - run: node --check backend/worker.mjs
       - run: node --test backend/worker.test.mjs
+      - run: npx --yes wrangler@latest deploy --dry-run --config backend/wrangler.toml
       - uses: actions/setup-python@v5
         with:
           python-version: '3.x'
