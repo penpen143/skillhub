@@ -2,6 +2,10 @@ name: Backend tests
 on:
   push:
   pull_request:
+concurrency:
+  group: skillhub-validation-${{ github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 jobs:
