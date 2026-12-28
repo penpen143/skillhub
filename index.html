@@ -6,7 +6,7 @@ function validate(v){
 if(!v||typeof v!=='object'||(v.schemaVersion!==undefined&&v.schemaVersion!==1)||!Number.isFinite(v.budget)||v.budget<0||v.budget>1440||!Array.isArray(v.projects))throw Error('Invalid data format');
 const ids=new Set();
 for(const p of v.projects){
-if(!p||typeof p.id!=='string'||!p.id||ids.has(p.id)||typeof p.name!=='string'||!Array.isArray(p.tasks)||!p.tasks.every(t=>t&&typeof t.name==='string'&&typeof t.done==='boolean')||!Array.isArray(p.resources)||!p.resources.every(u=>typeof u==='string'&&/^https?:\\/\\//i.test(u))||!Number.isFinite(p.minutes)||typeof p.notes!=='string'||typeof p.summary!=='string')throw Error('Invalid skill data');
+if(!p||typeof p.id!=='string'||!p.id||ids.has(p.id)||typeof p.name!=='string'||!Array.isArray(p.tasks)||!p.tasks.every(t=>t&&typeof t.name==='string'&&typeof t.done==='boolean')||!Array.isArray(p.resources)||!p.resources.every(u=>typeof u==='string'&&(u.startsWith('https://')||u.startsWith('http://')))||!Number.isFinite(p.minutes)||typeof p.notes!=='string'||typeof p.summary!=='string')throw Error('Invalid skill data');
 ids.add(p.id);
 }
 return {...v,schemaVersion:1};
