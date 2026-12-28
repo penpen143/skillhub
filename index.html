@@ -262,6 +262,34 @@ return [...groups].map(([name,tasks])=>({name,tasks,minutes:tasks.reduce((n,t)=>
 }
 function courseManual(parent,p){
 const d=el('details',undefined,parent);d.dataset.key=p.id+'-manual';el('summary','Complete course manual',d);
+const savedCourses=()=>Array.isArray(p.generatedCourses)?p.generatedCourses.filter(c=>c&&typeof c==='object'&&!Array.isArray(c)&&typeof c.title==='string'&&Array.isArray(c.modules)): [];
+const courseStatus=el('p','AI course builder: connect the optional backend in Settings. Generated courses are drafts and do not replace your roadmap or mark topics complete.',d);
+btn(d,'Generate complete AI course',async()=>{
+ if(!aiEndpoint.trim()||!aiAccessToken){courseStatus.textContent='Configure the optional Worker URL and session token in Settings first. Browser-entered tokens are inspectable; do not use this on a shared device.';return}
+ const level=p.roadmapPlan?.level||'Beginner',goal=p.roadmapPlan?.goal||'Build practical understanding from fundamentals';
+ const question='Current level: '+level+'. Learning goal: '+goal+'. Daily study allocation: '+(p.roadmapPlan?.minutes||'not specified')+' minutes.'+(p.target?' Target date: '+p.target+'.':' No target date is set; do not invent a deadline.')+' Create a course with clear prerequisites and practical progression.';
+ const endpoint=aiEndpoint.trim().replace(/\\/+$/,'');courseStatus.textContent='Generating course…';
+ try{
+  const response=await fetch(endpoint+'/api/study',{method:'POST',headers:{'Authorization':'Bearer '+aiAccessToken,'Content-Type':'application/json'},body:JSON.stringify({skill:p.name,topic:goal,mode:'course',question})});
+  const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||('Request failed ('+response.status+')'));
+  const c=data.course;
+  if(!c||typeof c.title!=='string'||!Array.isArray(c.modules)||c.modules.length<4||c.modules.length>8||!c.modules.every(m=>m&&typeof m.title==='string'&&typeof m.objective==='string'&&Array.isArray(m.topics)&&m.topics.length>=2&&m.topics.length<=6&&typeof m.practice==='string'&&Number.isInteger(m.estimatedMinutes)&&m.estimatedMinutes>=15&&m.estimatedMinutes<=600))throw Error('The AI returned a course with an invalid structure.');
+  p.generatedCourses=savedCourses();p.generatedCourses.push({...c,id:crypto.randomUUID(),createdAt:new Date().toISOString(),model:typeof data.model==='string'?data.model:'Configured AI provider'});
+  if(!save())throw Error('Could not save the generated course. Export a backup and check browser storage.');
+  courseStatus.textContent='Course generated and saved locally. Review its accuracy and prerequisites before following it.';render();
+ }catch(e){courseStatus.textContent='Course generation failed: '+(e.message||'Check the backend connection and try again.')}
+});
+if(savedCourses().length){
+ el('h4','Generated AI courses',d);
+ savedCourses().forEach((c,index)=>{
+  const panel=el('details',undefined,d);el('summary',c.title+' · '+c.modules.length+' modules',panel);
+  el('p',c.description||'AI-generated course draft',panel);
+  el('small','Level: '+(c.level||'Not specified')+' · Created: '+(c.createdAt?new Date(c.createdAt).toLocaleString():'Unknown date')+' · '+(c.model||'AI provider not recorded'),panel);
+  c.modules.forEach((m,i)=>{const module=el('details',undefined,panel);el('summary','Module '+(i+1)+': '+m.title+' · '+(m.estimatedMinutes||0)+' min',module);el('p','Objective: '+m.objective,module);el('h4','Topics',module);m.topics.forEach(topic=>el('p','• '+topic,module));el('h4','Practical activity',module);el('p',m.practice,module)});
+  btn(panel,'Delete this generated course',()=>{if(!confirm('Delete this saved course draft? Your roadmap and notes will not be changed.'))return;p.generatedCourses=savedCourses().filter(x=>x!==c);save();render()});
+ });
+}
+
 el('h4','1. Orientation and setup',d);
 el('p','Skill: '+p.name+' | Level: '+(p.roadmapPlan?.level||'Not assessed')+' | Daily study: '+(p.roadmapPlan?.minutes||'Not allocated')+' | Target: '+(p.target||'Optional — not set'),d);
 el('p','Goal: '+(p.roadmapPlan?.goal||'Set a learning goal in the roadmap planner.'),d);
