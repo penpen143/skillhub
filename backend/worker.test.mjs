@@ -38,7 +38,7 @@ test('course mode rejects structurally incomplete model output',async()=>{
 test('course mode is accepted by request validation',()=>assert.equal(validateRequest({...valid,mode:'course'}),true));
 
 test('valid request calls AI and returns generated content',async()=>{const r=await worker.fetch(request(),env);const d=await r.json();assert.equal(r.status,200);assert.equal(d.simulated,false);assert.match(d.content,/loop/i)});
-test('provider uses configured model and bounded output',async()=>{let seen;await aiProvider(valid,{run:async(m,o)=>{seen={m,o};return {response:'ok'}}});assert.equal(seen.m,'@cf/google/gemma-4-26b-a4b-it');assert.equal(seen.o.max_tokens,2000)});
+test('provider uses configured model and bounded output',async()=>{let seen;await aiProvider(valid,{run:async(m,o)=>{seen={m,o};return {response:'ok'}}});assert.equal(seen.m,'@cf/google/gemma-4-26b-a4b-it');assert.equal(seen.o.max_completion_tokens,2000)});
 test('missing AI binding',async()=>assert.equal((await worker.fetch(request(),{...env,AI:undefined})).status,503));
 test('wrong token',async()=>assert.equal((await worker.fetch(request(valid,{Authorization:'Bearer wrong'}),env)).status,401));
 test('missing secret',async()=>assert.equal((await worker.fetch(request(),{})).status,503));
