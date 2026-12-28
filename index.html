@@ -286,6 +286,25 @@ if(savedCourses().length){
   el('p',c.description||'AI-generated course draft',panel);
   el('small','Level: '+(c.level||'Not specified')+' · Created: '+(c.createdAt?new Date(c.createdAt).toLocaleString():'Unknown date')+' · '+(c.model||'AI provider not recorded'),panel);
   c.modules.forEach((m,i)=>{const module=el('details',undefined,panel);el('summary','Module '+(i+1)+': '+m.title+' · '+(m.estimatedMinutes||0)+' min',module);el('p','Objective: '+m.objective,module);el('h4','Topics',module);m.topics.forEach(topic=>el('p','• '+topic,module));el('h4','Practical activity',module);el('p',m.practice,module)});
+  const applyStatus=el('p','Course modules are not yet part of your roadmap.',panel);
+  btn(panel,'Add course topics to roadmap',()=>{
+   const proposed=[];
+   c.modules.forEach((m,mi)=>{
+    m.topics.forEach((topic,ti)=>proposed.push({name:c.title+': '+m.title+' — '+topic,objective:m.objective,minutes:Math.max(15,Math.round(m.estimatedMinutes/(m.topics.length+1))),module:m.title,order:mi*10+ti}));
+    proposed.push({name:c.title+': '+m.title+' — Practical activity',objective:m.objective,minutes:Math.max(15,Math.round(m.estimatedMinutes/(m.topics.length+1))),module:m.title,order:mi*10+m.topics.length});
+   });
+   const existing=new Set(p.tasks.map(t=>String(t.name||'').trim().toLowerCase()));
+   const fresh=proposed.filter(x=>!existing.has(x.name.trim().toLowerCase()));
+   if(!fresh.length){applyStatus.textContent='All course topics are already in this roadmap. No duplicates were added.';return}
+   if(!confirm('Add '+fresh.length+' new course tasks to this skill roadmap? Existing tasks and completion history will be preserved.'))return;
+   const original=p.tasks;
+   const structures=roadmapStructure(fresh.map(x=>x.name),x=>fresh.find(y=>y.name===x)?.minutes||60);
+   const additions=structures.map((t,i)=>({...t,done:false,generated:true,courseId:c.id,roadmapMeta:{...t.roadmapMeta,objective:fresh[i].objective,estimatedMinutes:fresh[i].minutes,courseModule:fresh[i].module,courseOrder:fresh[i].order,completion:'Complete the lesson, perform the practical activity where applicable, and verify understanding.'}}));
+   p.tasks=[...original,...additions];
+   if(!save()){p.tasks=original;applyStatus.textContent='Could not save course tasks. Your existing roadmap was left unchanged.';return}
+   applyStatus.textContent='Added '+additions.length+' course tasks. Existing tasks and completed progress were preserved.';
+   render();
+  });
   btn(panel,'Delete this generated course',()=>{if(!confirm('Delete this saved course draft? Your roadmap and notes will not be changed.'))return;p.generatedCourses=savedCourses().filter(x=>x!==c);save();render()});
  });
 }
